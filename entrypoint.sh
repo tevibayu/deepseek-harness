@@ -20,4 +20,14 @@ if [ ! -f "$PATCH_FILE" ]; then
 EOF
 fi
 
-exec "$@"
+CONTAINER_IP=$(hostname -i 2>/dev/null | awk '{print $1}')
+ARGS=()
+for arg in "$@"; do
+  if [ "$arg" = "0.0.0.0" ]; then
+    ARGS+=("$CONTAINER_IP")
+  else
+    ARGS+=("$arg")
+  fi
+done
+
+exec "${ARGS[@]}"
