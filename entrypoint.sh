@@ -21,11 +21,37 @@ if [ ! -f "$PATCH_FILE" ]; then
 EOF
 fi
 
-# Detect primary interface IP
-CONTAINER_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{print $7}' || hostname -i | awk '{print $1}')
-if [ -z "$CONTAINER_IP" ]; then
-  CONTAINER_IP=$(hostname -i | awk '{print $1}')
-fi
+echo "--- Network Interfaces Diagnostics ---"
+node -e '
+const os = require("os");
+const ifaces = os.networkInterfaces();
+for (const [name, list] of Object.entries(ifaces)) {
+  for (const net of list) {
+    if (net.family === "IPv4" && !net.internal) {
+      console.log(`Interface ${name}: ${net.address}`);
+    }
+  }
+}
+'
+
+# Find the non-10.0.x IP if available (dokploy-network often uses 172.x) or the first non-internal IPv4
+CONTAINER_IP=$(node -e '
+const os = require("os");
+const ifaces = os.networkInterfaces();
+let selected = "";
+for (const [name, list] of Object.entries(ifaces)) {
+  for (const net of list) {
+    if (net.family === "IPv4" && !net.internal) {
+      if (!selected) selected = net.address;
+      // prefer eth0 or dokploy interface
+      if (name === "eth0") selected = net.address;
+    }
+  }
+}
+console.log(selected);
+')
+
+echo "Selected bind IP: $CONTAINER_IP"
 
 ARGS=()
 for arg in "$@"; do
@@ -36,5 +62,4 @@ for arg in "$@"; do
   fi
 done
 
-echo "Starting DSH on host IP: $CONTAINER_IP"
 exec "${ARGS[@]}"
