@@ -1,0 +1,22 @@
+services:
+  dsh:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - DSH_HOME=/data/.dsh
+      - DEEPSEEK_BASE_URL=https://opencode.ai/zen/go/v1
+      - DEEPSEEK_API_KEY=${OPENCODE_API_KEY}
+    volumes:
+      - dsh_data:/data
+    networks:
+      - dokploy-network
+      - default
+
+volumes:
+  dsh_data:
+
+networks:
+  dokploy-network:
+    external: true
