@@ -15,6 +15,9 @@ WORKDIR /app
 # Install DeepSeek Harness and dsh-login plugin
 RUN npm install -g @deepseek-ai/dsh@0.2.3-alpha.2 @islibaodong/dsh-login@0.3.20
 
+COPY patch-en.js /app/patch-en.js
+RUN node /app/patch-en.js
+
 ENV DSH_HOME=/data/.dsh
 VOLUME ["/data"]
 
