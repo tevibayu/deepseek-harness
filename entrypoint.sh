@@ -21,37 +21,31 @@ if [ ! -f "$PATCH_FILE" ]; then
 EOF
 fi
 
-echo "--- Network Interfaces Diagnostics ---"
-node -e '
-const os = require("os");
-const ifaces = os.networkInterfaces();
-for (const [name, list] of Object.entries(ifaces)) {
-  for (const net of list) {
-    if (net.family === "IPv4" && !net.internal) {
-      console.log(`Interface ${name}: ${net.address}`);
-    }
-  }
-}
-'
-
-# Find the non-10.0.x IP if available (dokploy-network often uses 172.x) or the first non-internal IPv4
+# Prefer eth1 (dokploy-network) over eth0
 CONTAINER_IP=$(node -e '
 const os = require("os");
 const ifaces = os.networkInterfaces();
 let selected = "";
-for (const [name, list] of Object.entries(ifaces)) {
-  for (const net of list) {
-    if (net.family === "IPv4" && !net.internal) {
-      if (!selected) selected = net.address;
-      // prefer eth0 or dokploy interface
-      if (name === "eth0") selected = net.address;
+// Check eth1 first (dokploy-network), then eth0
+for (const ifaceName of ["eth1", "eth0"]) {
+  if (ifaces[ifaceName]) {
+    const v4 = ifaces[ifaceName].find(n => n.family === "IPv4" && !n.internal);
+    if (v4) {
+      selected = v4.address;
+      break;
     }
+  }
+}
+if (!selected) {
+  for (const [name, list] of Object.entries(ifaces)) {
+    const v4 = list.find(n => n.family === "IPv4" && !n.internal);
+    if (v4) { selected = v4.address; break; }
   }
 }
 console.log(selected);
 ')
 
-echo "Selected bind IP: $CONTAINER_IP"
+echo "Selected bind IP on dokploy-network: $CONTAINER_IP"
 
 ARGS=()
 for arg in "$@"; do
