@@ -12,7 +12,6 @@ services:
       - dsh_data:/data
     networks:
       - dokploy-network
-      - default
 
 volumes:
   dsh_data:

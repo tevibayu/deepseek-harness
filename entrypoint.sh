@@ -21,7 +21,12 @@ if [ ! -f "$PATCH_FILE" ]; then
 EOF
 fi
 
-CONTAINER_IP=$(hostname -i 2>/dev/null | awk '{print $1}')
+# Detect primary interface IP
+CONTAINER_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{print $7}' || hostname -i | awk '{print $1}')
+if [ -z "$CONTAINER_IP" ]; then
+  CONTAINER_IP=$(hostname -i | awk '{print $1}')
+fi
+
 ARGS=()
 for arg in "$@"; do
   if [ "$arg" = "0.0.0.0" ]; then
@@ -31,4 +36,5 @@ for arg in "$@"; do
   fi
 done
 
+echo "Starting DSH on host IP: $CONTAINER_IP"
 exec "${ARGS[@]}"
