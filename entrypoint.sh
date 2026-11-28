@@ -2,7 +2,8 @@
 set -e
 
 export DSH_HOME="${DSH_HOME:-/data/.dsh}"
-mkdir -p "$DSH_HOME/profiles/web"
+mkdir -p "$DSH_HOME/profiles/web/node_modules/@islibaodong"
+ln -sf /usr/local/lib/node_modules/@islibaodong/dsh-login "$DSH_HOME/profiles/web/node_modules/@islibaodong/dsh-login"
 
 PATCH_FILE="$DSH_HOME/profiles/web/cordis.patch.yml"
 if [ ! -f "$PATCH_FILE" ]; then
